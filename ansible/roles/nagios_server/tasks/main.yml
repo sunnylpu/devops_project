@@ -1,0 +1,29 @@
+---
+# Main entrypoint for Nagios Server role (CO3)
+
+- name: Step 1 - Install Build Dependencies, Apache & PHP
+  ansible.builtin.include_tasks: 01_dependencies.yml
+
+- name: Step 2 - Compile & Install Nagios Core from Source
+  ansible.builtin.include_tasks: 02_build_nagios.yml
+
+- name: Step 3 - Compile & Install Official Nagios Plugins
+  ansible.builtin.include_tasks: 03_build_plugins.yml
+
+- name: Step 4 - Compile & Install check_nrpe Plugin
+  ansible.builtin.include_tasks: 04_build_nrpe.yml
+
+- name: Step 5 - Configure Dynamic Monitoring, Hosts, Services & Web UI
+  ansible.builtin.include_tasks: 05_configure.yml
+
+- name: Step 6 - Install & Configure Prometheus Time-Series Server
+  ansible.builtin.include_tasks: 06_prometheus.yml
+
+- name: Step 7 - Install & Configure AWS Health & CloudWatch Exporter
+  ansible.builtin.include_tasks: 08_aws_health_exporter.yml
+
+- name: Step 8 - Install & Configure Prometheus Blackbox Synthetic Probe Exporter
+  ansible.builtin.include_tasks: 09_blackbox_exporter.yml
+
+- name: Step 9 - Install & Configure Grafana Real-Time Dashboards
+  ansible.builtin.include_tasks: 07_grafana.yml

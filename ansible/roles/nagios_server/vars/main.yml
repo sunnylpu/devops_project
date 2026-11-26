@@ -1,0 +1,4 @@
+---
+nagios_tarball_url: "https://github.com/NagiosEnterprises/nagioscore/releases/download/nagios-{{ nagios_version }}/nagios-{{ nagios_version }}.tar.gz"
+nagios_plugins_url: "https://github.com/nagios-plugins/nagios-plugins/releases/download/release-{{ nagios_plugins_version }}/nagios-plugins-{{ nagios_plugins_version }}.tar.gz"
+nrpe_tarball_url: "https://github.com/NagiosEnterprises/nrpe/releases/download/nrpe-{{ nrpe_plugin_version }}/nrpe-{{ nrpe_plugin_version }}.tar.gz"

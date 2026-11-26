@@ -1,0 +1,39 @@
+---
+# Download, compile, and install official Nagios Plugins from source (CO3)
+
+- name: Check if check_http plugin already exists
+  ansible.builtin.stat:
+    path: "{{ nagios_libexec_dir }}/check_http"
+  register: check_http_bin
+
+- name: Download Nagios Plugins source archive
+  ansible.builtin.get_url:
+    url: "{{ nagios_plugins_url }}"
+    dest: "{{ nagios_src_dir }}/nagios-plugins-{{ nagios_plugins_version }}.tar.gz"
+    mode: "0644"
+  when: not check_http_bin.stat.exists
+
+- name: Extract Nagios Plugins source archive
+  ansible.builtin.unarchive:
+    src: "{{ nagios_src_dir }}/nagios-plugins-{{ nagios_plugins_version }}.tar.gz"
+    dest: "{{ nagios_src_dir }}"
+    remote_src: true
+  when: not check_http_bin.stat.exists
+
+- name: Configure Nagios Plugins build options
+  ansible.builtin.command:
+    cmd: >
+      ./configure
+      --with-nagios-user={{ nagios_user }}
+      --with-nagios-group={{ nagios_group }}
+      --with-openssl
+    chdir: "{{ nagios_src_dir }}/nagios-plugins-{{ nagios_plugins_version }}"
+  when: not check_http_bin.stat.exists
+
+- name: Compile and install Nagios Plugins
+  ansible.builtin.shell: |
+    make -j2
+    make install
+  args:
+    chdir: "{{ nagios_src_dir }}/nagios-plugins-{{ nagios_plugins_version }}"
+  when: not check_http_bin.stat.exists

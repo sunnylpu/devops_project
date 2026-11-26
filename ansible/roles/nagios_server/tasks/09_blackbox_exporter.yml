@@ -1,0 +1,82 @@
+---
+# Install and configure Prometheus Blackbox Exporter for Synthetic Probes (Port 9115)
+
+- name: Create blackbox_exporter system user
+  ansible.builtin.user:
+    name: blackbox_exporter
+    shell: /bin/false
+    system: true
+    create_home: false
+
+- name: Create blackbox_exporter configuration directory
+  ansible.builtin.file:
+    path: /etc/blackbox_exporter
+    state: directory
+    owner: blackbox_exporter
+    group: blackbox_exporter
+    mode: "0755"
+
+- name: Check if blackbox_exporter binary exists
+  ansible.builtin.stat:
+    path: /usr/local/bin/blackbox_exporter
+  register: blackbox_bin
+
+- name: Download and unpack Prometheus Blackbox Exporter
+  ansible.builtin.unarchive:
+    src: "https://github.com/prometheus/blackbox_exporter/releases/download/v0.25.0/blackbox_exporter-0.25.0.linux-amd64.tar.gz"
+    dest: /tmp
+    remote_src: true
+  when: not blackbox_bin.stat.exists
+
+- name: Copy blackbox_exporter binary to /usr/local/bin
+  ansible.builtin.copy:
+    src: /tmp/blackbox_exporter-0.25.0.linux-amd64/blackbox_exporter
+    dest: /usr/local/bin/blackbox_exporter
+    owner: blackbox_exporter
+    group: blackbox_exporter
+    mode: "0755"
+    remote_src: true
+  when: not blackbox_bin.stat.exists
+
+- name: Deploy Blackbox Exporter module configuration
+  ansible.builtin.template:
+    src: blackbox.yml.j2
+    dest: /etc/blackbox_exporter/blackbox.yml
+    owner: blackbox_exporter
+    group: blackbox_exporter
+    mode: "0600"
+  notify: restart blackbox_exporter
+
+- name: Deploy blackbox_exporter systemd service unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/blackbox_exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Prometheus Blackbox Exporter
+      Wants=network-online.target
+      After=network-online.target
+
+      [Service]
+      User=blackbox_exporter
+      Group=blackbox_exporter
+      Type=simple
+      AmbientCapabilities=CAP_NET_RAW
+      CapabilityBoundingSet=CAP_NET_RAW
+      ExecStart=/usr/local/bin/blackbox_exporter \
+        --config.file=/etc/blackbox_exporter/blackbox.yml \
+        --web.listen-address=127.0.0.1:9115
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+  notify: restart blackbox_exporter
+
+- name: Reload systemd and start blackbox_exporter service
+  ansible.builtin.systemd:
+    name: blackbox_exporter
+    state: started
+    enabled: true
+    daemon_reload: true

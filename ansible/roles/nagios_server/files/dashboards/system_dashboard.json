@@ -1,0 +1,133 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "EC2 OS & Hardware Real-Time Telemetry ($node)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "percent", "min": 0, "max": 100 },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
+      "id": 1,
+      "targets": [
+        {
+          "expr": "100 - (avg by (node_name) (rate(node_cpu_seconds_total{node_name=~\"$node\",mode=\"idle\"}[1m])) * 100)",
+          "legendFormat": "{{node_name}} CPU Busy (%)",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU Utilization (%)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "bytes" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
+      "id": 2,
+      "targets": [
+        {
+          "expr": "node_memory_MemTotal_bytes{node_name=~\"$node\"} - node_memory_MemAvailable_bytes{node_name=~\"$node\"}",
+          "legendFormat": "{{node_name}} Used RAM",
+          "refId": "A"
+        },
+        {
+          "expr": "node_memory_SwapTotal_bytes{node_name=~\"$node\"} - node_memory_SwapFree_bytes{node_name=~\"$node\"}",
+          "legendFormat": "{{node_name}} Used Swap",
+          "refId": "B"
+        }
+      ],
+      "title": "Memory & Swap Usage (Bytes)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "percent", "min": 0, "max": 100 },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 9 },
+      "id": 3,
+      "targets": [
+        {
+          "expr": "100 - ((node_filesystem_avail_bytes{node_name=~\"$node\",mountpoint=\"/\"} * 100) / node_filesystem_size_bytes{node_name=~\"$node\",mountpoint=\"/\"})",
+          "legendFormat": "{{node_name}} Disk Used (%)",
+          "refId": "A"
+        }
+      ],
+      "title": "Root Filesystem Used (%)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "short" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 9 },
+      "id": 4,
+      "targets": [
+        { "expr": "node_load1{node_name=~\"$node\"}", "legendFormat": "{{node_name}} Load 1m", "refId": "A" },
+        { "expr": "node_load5{node_name=~\"$node\"}", "legendFormat": "{{node_name}} Load 5m", "refId": "B" },
+        { "expr": "node_load15{node_name=~\"$node\"}", "legendFormat": "{{node_name}} Load 15m", "refId": "C" }
+      ],
+      "title": "System Load Average",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "Bps" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 9 },
+      "id": 5,
+      "targets": [
+        { "expr": "rate(node_network_receive_bytes_total{node_name=~\"$node\",device!~\"lo\"}[1m])", "legendFormat": "{{node_name}} Rx", "refId": "A" },
+        { "expr": "rate(node_network_transmit_bytes_total{node_name=~\"$node\",device!~\"lo\"}[1m])", "legendFormat": "{{node_name}} Tx", "refId": "B" }
+      ],
+      "title": "Network Traffic (Bytes/sec)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["devops", "prometheus", "production"],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": { "selected": true, "text": "All", "value": "$__all" },
+        "datasource": { "type": "prometheus", "uid": "Prometheus" },
+        "definition": "label_values(node_uname_info, node_name)",
+        "includeAll": true,
+        "multi": false,
+        "name": "node",
+        "query": { "query": "label_values(node_uname_info, node_name)", "refId": "StandardVariableQuery" },
+        "refresh": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": { "from": "now-15m", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "EC2 Node OS Real-Time Telemetry",
+  "uid": "devops-live-telemetry",
+  "version": 2
+}

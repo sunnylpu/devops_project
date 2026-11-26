@@ -1,0 +1,43 @@
+---
+# Download, compile, and install check_nrpe plugin from source (CO3)
+
+- name: Check if check_nrpe plugin binary exists
+  ansible.builtin.stat:
+    path: "{{ nagios_libexec_dir }}/check_nrpe"
+  register: check_nrpe_bin
+
+- name: Download NRPE source archive
+  ansible.builtin.get_url:
+    url: "{{ nrpe_tarball_url }}"
+    dest: "{{ nagios_src_dir }}/nrpe-{{ nrpe_plugin_version }}.tar.gz"
+    mode: "0644"
+  when: not check_nrpe_bin.stat.exists
+
+- name: Extract NRPE source archive
+  ansible.builtin.unarchive:
+    src: "{{ nagios_src_dir }}/nrpe-{{ nrpe_plugin_version }}.tar.gz"
+    dest: "{{ nagios_src_dir }}"
+    remote_src: true
+  when: not check_nrpe_bin.stat.exists
+
+- name: Configure NRPE build
+  ansible.builtin.command:
+    cmd: ./configure
+    chdir: "{{ nagios_src_dir }}/nrpe-{{ nrpe_plugin_version }}"
+  when: not check_nrpe_bin.stat.exists
+
+- name: Compile check_nrpe plugin
+  ansible.builtin.command:
+    cmd: make check_nrpe
+    chdir: "{{ nagios_src_dir }}/nrpe-{{ nrpe_plugin_version }}"
+  when: not check_nrpe_bin.stat.exists
+
+- name: Install check_nrpe into Nagios libexec directory
+  ansible.builtin.copy:
+    src: "{{ nagios_src_dir }}/nrpe-{{ nrpe_plugin_version }}/src/check_nrpe"
+    dest: "{{ nagios_libexec_dir }}/check_nrpe"
+    owner: "{{ nagios_user }}"
+    group: "{{ nagios_group }}"
+    mode: "0755"
+    remote_src: true
+  when: not check_nrpe_bin.stat.exists

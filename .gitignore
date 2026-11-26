@@ -1,0 +1,25 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Credentials and Keys
+*.pem
+*.key
+devops_key.pem
+
+# Ansible generated inventory and retry files
+ansible/inventory/hosts.ini
+*.retry
+
+# OS specific
+.DS_Store
+Thumbs.db

@@ -1,0 +1,6 @@
+---
+# Application Server specific variables
+app_doc_root: "/var/www/devops_app"
+app_nginx_site_conf: "/etc/nginx/sites-available/devops_app"
+nrpe_user: "nagios"
+nrpe_group: "nagios"

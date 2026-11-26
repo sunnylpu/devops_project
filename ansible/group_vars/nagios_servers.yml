@@ -1,0 +1,16 @@
+---
+# Nagios Core build & installation variables (CO3)
+nagios_version: "4.5.9"
+nagios_plugins_version: "2.4.12"
+nrpe_plugin_version: "4.1.3"
+
+nagios_src_dir: "/usr/local/src"
+nagios_home_dir: "/usr/local/nagios"
+nagios_user: "nagios"
+nagios_group: "nagios"
+nagios_cmd_group: "nagcmd"
+nagios_web_user: "www-data"
+
+nagios_cfg_dir: "{{ nagios_home_dir }}/etc"
+nagios_objects_dir: "{{ nagios_home_dir }}/etc/objects"
+nagios_libexec_dir: "{{ nagios_home_dir }}/libexec"

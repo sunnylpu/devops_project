@@ -1,0 +1,63 @@
+---
+# Install and configure IAM-backed AWS Health & CloudWatch Exporter (Port 9106)
+
+- name: Install Python boto3 packages from Ubuntu APT
+  ansible.builtin.apt:
+    name:
+      - python3-boto3
+      - python3-botocore
+    state: present
+
+- name: Create aws_exporter system user
+  ansible.builtin.user:
+    name: aws_exporter
+    shell: /bin/false
+    system: true
+    create_home: false
+
+- name: Deploy AWS Health & CloudWatch Exporter script
+  ansible.builtin.copy:
+    src: aws_health_exporter.py
+    dest: /usr/local/bin/aws_health_exporter.py
+    owner: aws_exporter
+    group: aws_exporter
+    mode: "0755"
+  notify: restart aws_health_exporter
+
+- name: Deploy aws_health_exporter systemd service unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/aws_health_exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=AWS Health & CloudWatch Prometheus Exporter
+      Wants=network-online.target
+      After=network-online.target
+
+      [Service]
+      User=aws_exporter
+      Group=aws_exporter
+      Type=simple
+      Environment="AWS_REGION={{ aws_region | default('us-east-1') }}"
+      Environment="PROJECT_TAG=DevOps-Automation"
+      Environment="TF_STATE_BUCKET=devops-tfstate-22dnmbnl"
+      Environment="TF_LOCK_TABLE=devops-terraform-locks"
+      Environment="POLL_INTERVAL_SECONDS=60"
+      Environment="EXPORTER_HOST=127.0.0.1"
+      Environment="EXPORTER_PORT=9106"
+      ExecStart=/usr/bin/python3 /usr/local/bin/aws_health_exporter.py
+      Restart=always
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+  notify: restart aws_health_exporter
+
+- name: Reload systemd and start aws_health_exporter service
+  ansible.builtin.systemd:
+    name: aws_health_exporter
+    state: started
+    enabled: true
+    daemon_reload: true

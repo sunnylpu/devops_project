@@ -1,0 +1,48 @@
+---
+# Download, compile, and install Nagios Core from source (CO3)
+
+- name: Check if Nagios Core binary already exists
+  ansible.builtin.stat:
+    path: "{{ nagios_home_dir }}/bin/nagios"
+  register: nagios_bin
+
+- name: Download Nagios Core source release tarball
+  ansible.builtin.get_url:
+    url: "{{ nagios_tarball_url }}"
+    dest: "{{ nagios_src_dir }}/nagios-{{ nagios_version }}.tar.gz"
+    mode: "0644"
+  when: not nagios_bin.stat.exists
+
+- name: Extract Nagios Core source archive
+  ansible.builtin.unarchive:
+    src: "{{ nagios_src_dir }}/nagios-{{ nagios_version }}.tar.gz"
+    dest: "{{ nagios_src_dir }}"
+    remote_src: true
+  when: not nagios_bin.stat.exists
+
+- name: Configure Nagios Core build options
+  ansible.builtin.command:
+    cmd: >
+      ./configure
+      --with-httpd-conf=/etc/apache2/sites-enabled
+      --with-nagios-group={{ nagios_group }}
+      --with-command-group={{ nagios_cmd_group }}
+    chdir: "{{ nagios_src_dir }}/nagios-{{ nagios_version }}"
+  when: not nagios_bin.stat.exists
+
+- name: Compile Nagios Core binaries (make all)
+  ansible.builtin.command:
+    cmd: make all -j2
+    chdir: "{{ nagios_src_dir }}/nagios-{{ nagios_version }}"
+  when: not nagios_bin.stat.exists
+
+- name: Install Nagios Core binaries and systemd service
+  ansible.builtin.shell: |
+    make install
+    make install-daemoninit
+    make install-commandmode
+    make install-config
+    make install-webconf
+  args:
+    chdir: "{{ nagios_src_dir }}/nagios-{{ nagios_version }}"
+  when: not nagios_bin.stat.exists

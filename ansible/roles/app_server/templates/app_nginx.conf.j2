@@ -1,0 +1,29 @@
+server {
+    listen {{ app_http_port | default(80) }} default_server;
+    listen [::]:{{ app_http_port | default(80) }} default_server;
+
+    server_name _;
+    root {{ app_doc_root }};
+    index index.html;
+
+    # Application Status Dashboard
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Dedicated Health Check Endpoint for Nagios check_http
+    location /health {
+        default_type application/json;
+        return 200 '{"status":"UP","http_status":200,"service":"devops-web-app","node":"{{ ansible_hostname }}"}\n';
+    }
+
+    # Cache Control
+    location ~* \.(jpg|jpeg|png|gif|ico|css|js)$ {
+        expires 7d;
+        add_header Cache-Control "public, no-transform";
+    }
+
+    # Access and Error Logs
+    access_log /var/log/nginx/devops_app_access.log;
+    error_log /var/log/nginx/devops_app_error.log;
+}

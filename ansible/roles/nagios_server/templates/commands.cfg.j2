@@ -1,0 +1,15 @@
+###############################################################################
+# Custom Monitoring Commands (CO3)
+###############################################################################
+
+# NRPE Agent Command Executor
+define command {
+    command_name    check_nrpe
+    command_line    $USER1$/check_nrpe -H $HOSTADDRESS$ -c $ARG1$
+}
+
+# Dedicated Application Health Check Command
+define command {
+    command_name    check_http_health
+    command_line    $USER1$/check_http -I $HOSTADDRESS$ -p $ARG1$ -u $ARG2$ -e "200"
+}

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_name }} | Live Production</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --accent: #818cf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background-color: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    }
+    .card h3 {
+      font-size: 1.1rem;
+      color: var(--primary);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.95rem;
+    }
+    .meta-row:last-child { border-bottom: none; }
+    .meta-label { color: var(--text-muted); }
+    .meta-value { font-weight: 600; font-family: monospace; color: #e2e8f0; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--success);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+    .health-box {
+      background-color: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: monospace;
+      font-size: 0.9rem;
+      color: var(--primary);
+      overflow-x: auto;
+      margin-top: 1rem;
+    }
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">
+        <span class="status-pill"><span class="status-dot"></span> INFRASTRUCTURE LIVE & HEALTHY</span>
+      </div>
+      <h1>{{ app_name }}</h1>
+      <p class="subtitle">Automated Multi-Tier Cloud Deployment with Terraform, Ansible & Nagios Core</p>
+    </header>
+
+    <div class="grid">
+      <!-- Card 1: Instance Metadata -->
+      <div class="card">
+        <h3>☁️ Host Information</h3>
+        <div class="meta-row">
+          <span class="meta-label">Hostname:</span>
+          <span class="meta-value">{{ ansible_hostname }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Operating System:</span>
+          <span class="meta-value">{{ ansible_distribution }} {{ ansible_distribution_version }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Architecture:</span>
+          <span class="meta-value">{{ ansible_architecture }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Kernel:</span>
+          <span class="meta-value">{{ ansible_kernel }}</span>
+        </div>
+      </div>
+
+      <!-- Card 2: Network & Cloud Specs -->
+      <div class="card">
+        <h3>🌐 Networking & IP Allocation</h3>
+        <div class="meta-row">
+          <span class="meta-label">Public IPv4:</span>
+          <span class="meta-value">{{ ansible_host }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Private VPC IPv4:</span>
+          <span class="meta-value">{{ ansible_default_ipv4.address }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Environment:</span>
+          <span class="meta-value">{{ environment_name }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Active Port:</span>
+          <span class="meta-value">TCP 80 (HTTP)</span>
+        </div>
+      </div>
+
+      <!-- Card 3: Continuous Monitoring Status -->
+      <div class="card">
+        <h3>🔍 Continuous Monitoring (CO3)</h3>
+        <div class="meta-row">
+          <span class="meta-label">Monitoring Engine:</span>
+          <span class="meta-value">Nagios Core 4.5.x</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">NRPE Daemon:</span>
+          <span class="meta-value"><span class="status-pill"><span class="status-dot"></span> Port 5666 Active</span></span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Allowed Nagios Host:</span>
+          <span class="meta-value">{{ hostvars['nagios1']['private_ip'] | default('Configured') }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Health Probe:</span>
+          <span class="meta-value"><a href="/health" style="color: var(--primary);">/health (200 OK)</a></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Health Check Live Output -->
+    <div class="card">
+      <h3>🚀 Application Health Endpoint Payload</h3>
+      <p style="color: var(--text-muted); font-size: 0.95rem;">
+        Nagios Core continuously validates application state by querying the <code>/health</code> HTTP endpoint:
+      </p>
+      <div class="health-box">
+{
+  "status": "UP",
+  "http_code": 200,
+  "service": "{{ app_name }}",
+  "version": "{{ app_version }}",
+  "host": "{{ ansible_hostname }}",
+  "timestamp": "{{ ansible_date_time.iso8601 }}"
+}
+      </div>
+    </div>
+
+    <footer>
+      <p>Automated with Terraform (CO4) & Ansible (CO5/CO6) | Monitored by Nagios Core (CO3)</p>
+    </footer>
+  </div>
+</body>
+</html>

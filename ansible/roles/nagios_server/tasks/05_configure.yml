@@ -1,0 +1,94 @@
+---
+# Configure dynamic monitoring, Apache web interface, and authentication (CO3)
+
+- name: Enable Apache CGI and rewrite modules
+  community.general.apache2_module:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - cgi
+    - rewrite
+  notify: restart apache2
+
+- name: Enable Nagios Apache configuration
+  ansible.builtin.shell: |
+    if [ -f /etc/apache2/sites-enabled/nagios.conf ]; then
+      cp /etc/apache2/sites-enabled/nagios.conf /etc/apache2/conf-available/nagios.conf
+    fi
+    a2enconf nagios
+  changed_when: false
+  notify: restart apache2
+
+- name: Configure htpasswd authentication for Nagios web admin
+  community.general.htpasswd:
+    path: "{{ nagios_cfg_dir }}/htpasswd.users"
+    name: "{{ nagios_admin_user }}"
+    password: "{{ nagios_admin_password }}"
+    owner: "{{ nagios_web_user }}"
+    group: "{{ nagios_cmd_group }}"
+    mode: "0640"
+    state: present
+
+- name: Create custom servers directory for dynamic host objects
+  ansible.builtin.file:
+    path: "{{ nagios_cfg_dir }}/servers"
+    state: directory
+    owner: "{{ nagios_user }}"
+    group: "{{ nagios_group }}"
+    mode: "0755"
+
+- name: Ensure servers cfg_dir directive is enabled in nagios.cfg
+  ansible.builtin.lineinfile:
+    path: "{{ nagios_cfg_dir }}/nagios.cfg"
+    line: "cfg_dir={{ nagios_cfg_dir }}/servers"
+    state: present
+
+- name: Ensure custom commands cfg_file directive is enabled in nagios.cfg
+  ansible.builtin.lineinfile:
+    path: "{{ nagios_cfg_dir }}/nagios.cfg"
+    line: "cfg_file={{ nagios_objects_dir }}/custom_commands.cfg"
+    state: present
+
+- name: Deploy custom commands definition (check_nrpe & check_http_health)
+  ansible.builtin.template:
+    src: commands.cfg.j2
+    dest: "{{ nagios_objects_dir }}/custom_commands.cfg"
+    owner: "{{ nagios_user }}"
+    group: "{{ nagios_group }}"
+    mode: "0644"
+  notify: restart nagios
+
+- name: Deploy dynamic monitored hosts definition
+  ansible.builtin.template:
+    src: hosts.cfg.j2
+    dest: "{{ nagios_cfg_dir }}/servers/hosts.cfg"
+    owner: "{{ nagios_user }}"
+    group: "{{ nagios_group }}"
+    mode: "0644"
+  notify: restart nagios
+
+- name: Deploy dynamic monitored services definition
+  ansible.builtin.template:
+    src: services.cfg.j2
+    dest: "{{ nagios_cfg_dir }}/servers/services.cfg"
+    owner: "{{ nagios_user }}"
+    group: "{{ nagios_group }}"
+    mode: "0644"
+  notify: restart nagios
+
+- name: Validate Nagios Core configuration syntax
+  ansible.builtin.command:
+    cmd: "{{ nagios_home_dir }}/bin/nagios -v {{ nagios_cfg_dir }}/nagios.cfg"
+  changed_when: false
+
+- name: Ensure Apache2 web server is started and enabled
+  ansible.builtin.service:
+    name: apache2
+    state: started
+    enabled: true
+
+- name: Ensure Nagios Core daemon is started and enabled
+  ansible.builtin.service:
+    name: nagios
+    state: started
+    enabled: true

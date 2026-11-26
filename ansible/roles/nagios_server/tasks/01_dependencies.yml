@@ -1,0 +1,53 @@
+---
+# Install build tools, Apache web server, and PHP runtime for Nagios Core Web UI
+
+- name: Install Nagios compilation and runtime dependencies
+  ansible.builtin.apt:
+    name:
+      - autoconf
+      - gcc
+      - libc6
+      - make
+      - wget
+      - unzip
+      - apache2
+      - php
+      - libapache2-mod-php
+      - libgd-dev
+      - libssl-dev
+      - apache2-utils
+      - python3-passlib
+      - bc
+      - gawk
+      - dc
+      - bsdmainutils
+    state: present
+    update_cache: true
+
+- name: Create nagios system group
+  ansible.builtin.group:
+    name: "{{ nagios_group }}"
+    state: present
+
+- name: Create nagcmd external command group
+  ansible.builtin.group:
+    name: "{{ nagios_cmd_group }}"
+    state: present
+
+- name: Create nagios system user
+  ansible.builtin.user:
+    name: "{{ nagios_user }}"
+    group: "{{ nagios_group }}"
+    groups: "{{ nagios_cmd_group }}"
+    append: true
+    shell: /bin/bash
+    home: "{{ nagios_home_dir }}"
+    create_home: true
+
+- name: Add web server user (www-data) to nagios and nagcmd groups
+  ansible.builtin.user:
+    name: "{{ nagios_web_user }}"
+    groups:
+      - "{{ nagios_group }}"
+      - "{{ nagios_cmd_group }}"
+    append: true

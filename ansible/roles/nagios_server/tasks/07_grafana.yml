@@ -1,0 +1,112 @@
+---
+# Install and configure Grafana Visual Analytics & Dashboards (Port 3000)
+
+- name: Check if Grafana server is already installed
+  ansible.builtin.stat:
+    path: /usr/sbin/grafana-server
+  register: grafana_bin
+
+- name: Download official Grafana OSS deb package
+  ansible.builtin.get_url:
+    url: "https://dl.grafana.com/oss/release/grafana_11.1.0_amd64.deb"
+    dest: /tmp/grafana.deb
+    mode: "0644"
+  when: not grafana_bin.stat.exists
+
+- name: Install Grafana package via apt
+  ansible.builtin.apt:
+    deb: /tmp/grafana.deb
+    state: present
+  when: not grafana_bin.stat.exists
+
+- name: Configure Grafana anonymous viewer access, embedding, and home dashboard
+  ansible.builtin.blockinfile:
+    path: /etc/grafana/grafana.ini
+    marker: "# {mark} ANSIBLE MANAGED DEVOPS CONFIGURATION"
+    block: |
+      [auth.anonymous]
+      enabled = true
+      org_name = Main Org.
+      org_role = Viewer
+
+      [security]
+      allow_embedding = true
+      admin_user = {{ nagios_admin_user | default('admin') }}
+      admin_password = {{ nagios_admin_password | default('DevOpsAdmin2026!') }}
+
+      [users]
+      allow_sign_up = false
+
+      [dashboards]
+      default_home_dashboard_path = /var/lib/grafana/dashboards/aws_health_dashboard.json
+  notify: restart grafana
+
+- name: Ensure Grafana provisioning directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: grafana
+    mode: "0755"
+  loop:
+    - /etc/grafana/provisioning/datasources
+    - /etc/grafana/provisioning/dashboards
+    - /var/lib/grafana/dashboards
+
+- name: Auto-provision Prometheus as default Grafana DataSource with fixed UID
+  ansible.builtin.copy:
+    dest: /etc/grafana/provisioning/datasources/prometheus.yaml
+    owner: root
+    group: grafana
+    mode: "0644"
+    content: |
+      apiVersion: 1
+      deleteDatasources:
+        - name: Prometheus
+          orgId: 1
+      datasources:
+        - name: Prometheus
+          uid: Prometheus
+          type: prometheus
+          access: proxy
+          url: http://localhost:9090
+          isDefault: true
+          editable: false
+  notify: restart grafana
+
+- name: Auto-provision Grafana Dashboard Provider
+  ansible.builtin.copy:
+    dest: /etc/grafana/provisioning/dashboards/provider.yaml
+    owner: root
+    group: grafana
+    mode: "0644"
+    content: |
+      apiVersion: 1
+      providers:
+        - name: 'default'
+          orgId: 1
+          folder: ''
+          type: file
+          disableDeletion: true
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards
+  notify: restart grafana
+
+- name: Deploy Grafana Dashboards (AWS Health Monitors + EC2 OS Telemetry)
+  ansible.builtin.copy:
+    src: "dashboards/{{ item }}"
+    dest: "/var/lib/grafana/dashboards/{{ item }}"
+    owner: root
+    group: grafana
+    mode: "0644"
+  loop:
+    - aws_health_dashboard.json
+    - system_dashboard.json
+  notify: restart grafana
+
+- name: Ensure Grafana service is enabled and started
+  ansible.builtin.service:
+    name: grafana-server
+    state: started
+    enabled: true

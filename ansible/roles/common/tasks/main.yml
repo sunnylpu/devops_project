@@ -1,0 +1,115 @@
+---
+# Common tasks executed on all managed nodes
+
+- name: Wait for apt lock release (cloud-init finish)
+  ansible.builtin.shell: |
+    while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 || fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do
+      sleep 3
+    done
+  changed_when: false
+
+- name: Check existing swap space
+  ansible.builtin.command: swapon --show
+  register: swap_status
+  changed_when: false
+
+- name: Create 2GB swapfile if no swap is active
+  ansible.builtin.shell: |
+    fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+  when: swap_status.stdout == ""
+  changed_when: true
+
+- name: Ensure swapfile persists in fstab
+  ansible.builtin.mount:
+    path: none
+    src: /swapfile
+    fstype: swap
+    opts: sw
+    state: present
+
+- name: Update apt cache and install base utilities
+  ansible.builtin.apt:
+    name:
+      - curl
+      - wget
+      - htop
+      - git
+      - unzip
+      - build-essential
+      - ufw
+      - python3-pip
+      - ca-certificates
+      - software-properties-common
+      - net-tools
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Set timezone to UTC
+  community.general.timezone:
+    name: "{{ timezone | default('UTC') }}"
+  ignore_errors: true
+
+# ==============================================================================
+# Prometheus Node Exporter Setup on All Managed EC2 Nodes (Port 9100)
+# ==============================================================================
+- name: Create node_exporter system user
+  ansible.builtin.user:
+    name: node_exporter
+    shell: /bin/false
+    system: true
+    create_home: false
+
+- name: Check if node_exporter binary exists
+  ansible.builtin.stat:
+    path: /usr/local/bin/node_exporter
+  register: node_exporter_bin
+
+- name: Download and install Prometheus Node Exporter
+  ansible.builtin.unarchive:
+    src: "https://github.com/prometheus/node_exporter/releases/download/v1.8.2/node_exporter-1.8.2.linux-amd64.tar.gz"
+    dest: /tmp
+    remote_src: true
+  when: not node_exporter_bin.stat.exists
+
+- name: Copy node_exporter binary to /usr/local/bin
+  ansible.builtin.copy:
+    src: /tmp/node_exporter-1.8.2.linux-amd64/node_exporter
+    dest: /usr/local/bin/node_exporter
+    owner: node_exporter
+    group: node_exporter
+    mode: "0755"
+    remote_src: true
+  when: not node_exporter_bin.stat.exists
+
+- name: Deploy node_exporter systemd service unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/node_exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Prometheus Node Exporter
+      Wants=network-online.target
+      After=network-online.target
+
+      [Service]
+      User=node_exporter
+      Group=node_exporter
+      Type=simple
+      ExecStart=/usr/local/bin/node_exporter
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+
+- name: Reload systemd and start node_exporter service
+  ansible.builtin.systemd:
+    name: node_exporter
+    state: started
+    enabled: true
+    daemon_reload: true

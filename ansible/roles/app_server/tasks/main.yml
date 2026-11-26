@@ -1,0 +1,80 @@
+---
+# Tasks for Application Server deployment and NRPE monitoring configuration
+
+- name: Install Nginx web server and NRPE packages
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - nagios-nrpe-server
+      - nagios-plugins-basic
+      - nagios-plugins-standard
+      - monitoring-plugins
+    state: present
+    update_cache: true
+
+- name: Create web application document root
+  ansible.builtin.file:
+    path: "{{ app_doc_root }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+
+- name: Deploy dynamic DevOps Status Web Application
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "{{ app_doc_root }}/index.html"
+    owner: www-data
+    group: www-data
+    mode: "0644"
+
+- name: Deploy Nginx virtual host configuration
+  ansible.builtin.template:
+    src: app_nginx.conf.j2
+    dest: "{{ app_nginx_site_conf }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload nginx
+
+- name: Disable default Nginx website
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: reload nginx
+
+- name: Enable DevOps App Nginx website
+  ansible.builtin.file:
+    src: "{{ app_nginx_site_conf }}"
+    dest: /etc/nginx/sites-enabled/devops_app
+    state: link
+  notify: reload nginx
+
+- name: Ensure /run/nagios directory exists for NRPE PID
+  ansible.builtin.file:
+    path: /run/nagios
+    state: directory
+    owner: nagios
+    group: nagios
+    mode: "0755"
+
+- name: Deploy NRPE agent configuration allowing Nagios Server
+  ansible.builtin.template:
+    src: nrpe.cfg.j2
+    dest: /etc/nagios/nrpe.cfg
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart nrpe
+
+- name: Ensure Nginx service is enabled and started
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Ensure NRPE agent service is enabled and started
+  ansible.builtin.service:
+    name: nagios-nrpe-server
+    state: started
+    enabled: true

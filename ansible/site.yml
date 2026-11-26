@@ -1,0 +1,24 @@
+---
+# ==============================================================================
+# Master Ansible Playbook (CO3, CO5, CO6)
+# Automates configuration of Application Servers and Nagios Core Monitoring
+# ==============================================================================
+
+- name: Phase 1 - Base System Preparation & Common Dependencies
+  hosts: all
+  become: true
+  gather_facts: true
+  roles:
+    - common
+
+- name: Phase 2 - Deploy Application Server & NRPE Monitoring Agent (CO5 & CO6)
+  hosts: app_servers
+  become: true
+  roles:
+    - app_server
+
+- name: Phase 3 - Compile & Configure Nagios Core Continuous Monitoring (CO3)
+  hosts: nagios_servers
+  become: true
+  roles:
+    - nagios_server

@@ -1,0 +1,61 @@
+###############################################################################
+# Dynamically Generated Service Checks (CO3: Continuous Monitoring)
+###############################################################################
+
+{% for host in groups['app_servers'] %}
+# 1. ICMP Ping Connectivity
+define service {
+    use                     generic-service
+    host_name               {{ host }}
+    service_description     PING Status
+    check_command           check_ping!100.0,20%!500.0,60%
+}
+
+# 2. HTTP Web Application Health Check (/health)
+define service {
+    use                     generic-service
+    host_name               {{ host }}
+    service_description     HTTP Web App Health
+    check_command           check_http_health!80!/health
+}
+
+# 3. SSH Service Availability
+define service {
+    use                     generic-service
+    host_name               {{ host }}
+    service_description     SSH Service
+    check_command           check_ssh
+}
+
+# 4. Root Disk Usage via NRPE
+define service {
+    use                     generic-service
+    host_name               {{ host }}
+    service_description     Root Disk Usage NRPE
+    check_command           check_nrpe!check_disk
+}
+
+# 5. CPU Load Average via NRPE
+define service {
+    use                     generic-service
+    host_name               {{ host }}
+    service_description     CPU Load NRPE
+    check_command           check_nrpe!check_load
+}
+
+# 6. Current Logged-in Users via NRPE
+define service {
+    use                     generic-service
+    host_name               {{ host }}
+    service_description     Current Users NRPE
+    check_command           check_nrpe!check_users
+}
+
+# 7. Total System Processes via NRPE
+define service {
+    use                     generic-service
+    host_name               {{ host }}
+    service_description     Total Processes NRPE
+    check_command           check_nrpe!check_total_procs
+}
+{% endfor %}

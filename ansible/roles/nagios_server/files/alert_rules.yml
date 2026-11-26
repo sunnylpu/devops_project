@@ -1,0 +1,65 @@
+groups:
+  - name: aws_infrastructure_health_alerts
+    rules:
+      - alert: TargetInstanceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus scrape target {{ $labels.job }} ({{ $labels.instance }}) is DOWN"
+          description: "Target has failed scrapes for more than 1 minute."
+
+      - alert: AwsEc2StatusCheckFailed
+        expr: aws_ec2_system_status_ok == 0 or aws_ec2_instance_status_ok == 0 or aws_ec2_ebs_status_ok == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AWS EC2 Status Check failed on {{ $labels.name }} ({{ $labels.instance_id }})"
+          description: "AWS hardware, guest reachability, or EBS status check reported impaired."
+
+      - alert: AppHttpHealthProbeFailed
+        expr: probe_success{job=~"blackbox_http|blackbox_nagios_ui"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "HTTP Health Probe failed for {{ $labels.instance }}"
+          description: "Blackbox HTTP 200 probe did not receive HTTP 200 within timeout."
+
+      - alert: AwsLowCpuCreditBalance
+        expr: aws_cloudwatch_ec2_cpu_credit_balance < 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low T2/T3 CPU Credit Balance on {{ $labels.name }}"
+          description: "Remaining CloudWatch CPU burst credits dropped below 20."
+
+      - alert: HighCpuUtilization
+        expr: (100 - (avg by (node_name) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100)) > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage (>80%) on {{ $labels.node_name }}"
+          description: "Sustained CPU saturation detected over 2 minutes."
+
+      - alert: LowRootDiskSpace
+        expr: ((node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100) < 15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low root disk space (<15% free) on {{ $labels.node_name }}"
+          description: "Root volume available space fell below 15%."
+
+      - alert: TerraformStateBackendDegraded
+        expr: aws_backend_s3_state_bucket_healthy == 0 or aws_backend_dynamodb_lock_table_healthy == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Terraform S3/DynamoDB backend health check failed"
+          description: "Remote state bucket or DynamoDB lock table is unreachable."

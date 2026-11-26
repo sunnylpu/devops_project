@@ -1,0 +1,11 @@
+aws_region            = "us-east-1"
+project_name          = "devops"
+environment           = "production"
+vpc_cidr              = "10.0.0.0/16"
+public_subnet_cidrs   = ["10.0.1.0/24", "10.0.2.0/24"]
+availability_zones    = ["us-east-1a", "us-east-1b"]
+admin_ssh_cidr        = "0.0.0.0/0"
+app_instance_type     = "t2.micro"
+nagios_instance_type  = "t3.micro"
+nagios_admin_user     = "nagiosadmin"
+nagios_admin_password = "DevOpsAdmin2026!"

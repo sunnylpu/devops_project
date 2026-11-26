@@ -1,0 +1,14 @@
+---
+# Global Ansible variables across all servers
+project_name: "DevOps Automated Infrastructure"
+environment_name: "Production"
+timezone: "UTC"
+
+# Nagios authentication details
+nagios_admin_user: "nagiosadmin"
+nagios_admin_password: "DevOpsAdmin2026!"
+
+# Ports
+app_http_port: 80
+nagios_http_port: 80
+nrpe_port: 5666
