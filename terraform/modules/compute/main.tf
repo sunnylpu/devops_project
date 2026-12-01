@@ -36,6 +36,10 @@ resource "aws_instance" "app_server" {
     encrypted             = true
   }
 
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   tags = {
     Name        = "${var.project_name}-app-server-${count.index + 1}"
     Role        = "app_server"
@@ -60,6 +64,10 @@ resource "aws_instance" "nagios_server" {
     volume_type           = "gp3"
     delete_on_termination = true
     encrypted             = true
+  }
+
+  lifecycle {
+    ignore_changes = [ami]
   }
 
   tags = {

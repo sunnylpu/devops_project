@@ -24,12 +24,12 @@ EOT
 
 # Automated Provisioning Trigger: Runs Ansible Playbook on apply (CO3, CO5, CO6)
 resource "terraform_data" "ansible_provisioner" {
-  input = {
-    app_ip      = module.compute.app_server_public_ip
-    nagios_ip   = module.compute.nagios_server_public_ip
-    key_hash    = tls_private_key.devops_ssh_key.id
-    iam_profile = aws_iam_instance_profile.monitoring_profile.name
-  }
+  triggers_replace = [
+    module.compute.app_server_public_ip,
+    module.compute.nagios_server_public_ip,
+    tls_private_key.devops_ssh_key.id,
+    aws_iam_instance_profile.monitoring_profile.name
+  ]
 
   depends_on = [
     module.compute,
