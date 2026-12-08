@@ -14,8 +14,10 @@ echo "=================================================================="
 echo " [Phase 0] Bootstrapping Terraform Remote State Backend (S3 + DDB)"
 echo "=================================================================="
 
-# Ensure macOS CA bundle is used if python3-certifi is present
-if python3 -m certifi >/dev/null 2>&1; then
+# Ensure valid CA bundle for macOS
+if [ -f "/etc/ssl/cert.pem" ]; then
+  export SSL_CERT_FILE="/etc/ssl/cert.pem"
+elif python3 -m certifi >/dev/null 2>&1; then
   export SSL_CERT_FILE="$(python3 -m certifi)"
 fi
 

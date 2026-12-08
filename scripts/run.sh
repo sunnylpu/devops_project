@@ -46,7 +46,7 @@ fi
 # Step 4: Initialize & Apply Terraform Infrastructure
 echo "[3/4] Initializing Terraform with Remote S3 Backend..."
 cd "$ROOT_DIR/terraform"
-terraform init
+terraform init -reconfigure
 
 echo "[4/4] Provisioning Infrastructure & Triggering Automated Configuration..."
 echo "Running: terraform apply -auto-approve"

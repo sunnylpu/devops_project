@@ -1,3 +1,9 @@
+locals {
+  backend_tf_raw  = fileexists("${path.module}/backend.tf") ? file("${path.module}/backend.tf") : ""
+  tf_state_bucket = try(regex("bucket\\s*=\\s*\"([^\"]+)\"", local.backend_tf_raw)[0], "devops-tfstate-22dnmbnl")
+  tf_lock_table   = try(regex("dynamodb_table\\s*=\\s*\"([^\"]+)\"", local.backend_tf_raw)[0], "devops-terraform-locks")
+}
+
 # Generate Dynamic Ansible Inventory from Terraform EC2 Outputs (CO5 & CO6)
 resource "local_file" "ansible_inventory" {
   content = <<-EOT
@@ -17,6 +23,8 @@ nagios_admin_password=${var.nagios_admin_password}
 app_private_ip=${module.compute.app_server_private_ip}
 nagios_private_ip=${module.compute.nagios_server_private_ip}
 aws_region=${var.aws_region}
+tf_state_bucket=${local.tf_state_bucket}
+tf_lock_table=${local.tf_lock_table}
 EOT
 
   filename = "${path.module}/../ansible/inventory/hosts.ini"
@@ -28,7 +36,9 @@ resource "terraform_data" "ansible_provisioner" {
     module.compute.app_server_public_ip,
     module.compute.nagios_server_public_ip,
     tls_private_key.devops_ssh_key.id,
-    aws_iam_instance_profile.monitoring_profile.name
+    aws_iam_instance_profile.monitoring_profile.name,
+    local.tf_state_bucket,
+    local.tf_lock_table
   ]
 
   depends_on = [

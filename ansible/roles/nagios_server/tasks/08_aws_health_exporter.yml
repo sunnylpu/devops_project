@@ -42,8 +42,8 @@
       Type=simple
       Environment="AWS_REGION={{ aws_region | default('us-east-1') }}"
       Environment="PROJECT_TAG=DevOps-Automation"
-      Environment="TF_STATE_BUCKET=devops-tfstate-22dnmbnl"
-      Environment="TF_LOCK_TABLE=devops-terraform-locks"
+      Environment="TF_STATE_BUCKET={{ tf_state_bucket | default('devops-tfstate-22dnmbnl') }}"
+      Environment="TF_LOCK_TABLE={{ tf_lock_table | default('devops-terraform-locks') }}"
       Environment="POLL_INTERVAL_SECONDS=60"
       Environment="EXPORTER_HOST=127.0.0.1"
       Environment="EXPORTER_PORT=9106"
